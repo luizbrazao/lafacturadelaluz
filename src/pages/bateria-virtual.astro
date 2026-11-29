@@ -16,7 +16,7 @@ const masAlto = Math.max(...conBateria.map((b) => b.excedente));
 const datos = conBateria.map((b) => ({ slug: b.slug, compania: b.compania, nombre: b.nombreBateria, excedente: b.excedente, cuotaMes: b.cuotaMes }));
 ---
 <Base
-  title={`Batería virtual: cuál conviene en ${mes} (comparativa con calculadora) | La factura de la luz`}
+  title={`Batería virtual: comparativa y calculadora (${mes})`}
   description="Comparamos la batería virtual de Octopus, Iberdrola, Repsol, Endesa y Naturgy: precio del excedente, cuota, caducidad y a qué parte de la factura se aplica. Con calculadora."
 >
   <article class="prose">
