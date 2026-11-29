@@ -7,6 +7,9 @@ export const prerender = false;
 
 const date = madridDate(1);
 const day = await getDayPrices(date);
+// Mientras no hay precio de mañana, la página enseña el de hoy como referencia en vez de quedarse vacía.
+const hoy = day ? null : await getDayPrices(madridDate(0));
+const tramo = (h: number) => `de ${fmtHour(h)} a ${fmtHour(h + 1)}`;
 Astro.response.headers.set('Cache-Control', 'public, max-age=300');
 
 const title = 'Precio de la luz mañana por horas (PVPC) | La factura de la luz';
@@ -23,6 +26,40 @@ const description = day
       <p class="big">Todavía no se ha publicado.</p>
       <p>Red Eléctrica publica los precios del día siguiente cada tarde, hacia las 20:15. Vuelve después de esa hora.</p>
     </section>
+    <article class="prose">
+      {hoy && (
+        <>
+          <h2>Mientras tanto: el precio de hoy</h2>
+          <p>
+            Hoy, {fmtLongDate(hoy.date)}, la hora más barata es {tramo(hoy.min.hour)}, a {fmtPrice(hoy.min.price)} €/kWh, y la
+            más cara {tramo(hoy.max.hour)}, a {fmtPrice(hoy.max.price)} €/kWh. La media del día es de {fmtPrice(hoy.avg)} €/kWh.
+            Son precios del PVPC sin impuestos.
+          </p>
+          <table>
+            <thead><tr><th scope="col">Hora</th><th scope="col">Precio hoy (€/kWh)</th></tr></thead>
+            <tbody>
+              {hoy.hours.map((h) => (
+                <tr><th scope="row">{fmtHour(h.hour)} a {fmtHour(h.hour + 1)}</th><td>{fmtPrice(h.price)}</td></tr>
+              ))}
+            </tbody>
+          </table>
+          <p>El precio de un día no predice el del siguiente: cambia con el viento, el sol, la demanda y el precio del gas.</p>
+        </>
+      )}
+      <h2>Cuándo se sabe el precio de la luz de mañana</h2>
+      <p>
+        El precio de mañana que ves en esta página es el PVPC, la tarifa regulada. Red Eléctrica lo calcula a partir del
+        mercado mayorista y lo publica cada tarde, hacia las 20:15, con las 24 horas del día siguiente. En cuanto sale,
+        aquí aparece hora a hora, con la franja más barata para poner la lavadora, el lavavajillas o cargar el coche.
+      </p>
+      <h2>A quién le afecta</h2>
+      <p>
+        Solo a quien tiene el PVPC, que se contrata con una comercializadora de referencia (Energía XXI, Curenergía,
+        Comercializadora Regulada y otras). Si estás en el mercado libre con precio fijo o por tramos, tu precio de mañana
+        es el mismo que el de hoy: el que pone en tu contrato. Puedes ver cuánto pagarías con cada opción en el
+        <a href="/comparador-tarifas-luz">comparador de tarifas</a>.
+      </p>
+    </article>
   )}
   <p class="next"><a href="/">Ver el precio de la luz hoy</a></p>
 </Base>

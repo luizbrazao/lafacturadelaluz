@@ -4,6 +4,7 @@ import DayView from '../components/DayView.astro';
 import { getDayPrices, getPvpcPeriodAverages, madridDate, madridHour, fmtHour, fmtPrice } from '../lib/pvpc';
 import { PERFILES, rankingCompanias, enlaceComparador } from '../lib/ranking';
 import { OFERTAS } from '../data/ofertas';
+import { MARCAS } from '../data/marcas';
 import { salida } from '../lib/salida';
 import { eur } from '../lib/calculo';
 
@@ -38,7 +39,9 @@ const description = day
                 <div class="quien">
                   <strong>{f.nombre}</strong>
                   <span class="nota">
-                    {f.compania}. {i === 0 ? <span class="badge">La más barata</span> : `${eur(f.total - mejores[0].total)} más al año`}
+                    {MARCAS.some((m) => m.compania === f.compania)
+                      ? <a href={`/companias/${MARCAS.find((m) => m.compania === f.compania)!.slug}`}>{f.compania}</a>
+                      : f.compania}. {i === 0 ? <span class="badge">La más barata</span> : `${eur(f.total - mejores[0].total)} más al año`}
                   </span>
                 </div>
                 <div class="cuanto">

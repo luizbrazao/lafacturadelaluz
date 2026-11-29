@@ -26,15 +26,18 @@ const otras = BATERIAS.filter((o) => o.bateria && o.slug !== b.slug)
 const ranking = BATERIAS.filter((o) => o.bateria).map((o) => ({ o, n: neto(o) })).sort((x, y) => y.n - x.n);
 const puesto = ranking.findIndex((r) => r.o.slug === b.slug) + 1;
 
+// Si la batería no tiene nombre comercial propio («Batería Virtual de Repsol»), no se repite en título ni descripción.
+const generico = /^bater[ií]a virtual/i.test(b.nombreBateria);
+const mesCorto = fecha(b.consultado, { month: 'short', year: 'numeric' });
 const titulo = b.bateria
-  ? `Batería virtual de ${b.compania} (${b.nombreBateria}): precio y condiciones en ${mes}`
-  : `¿Tiene ${b.compania} batería virtual? Excedentes y condiciones en ${mes}`;
+  ? `Batería virtual de ${b.compania}${generico ? '' : ` (${b.nombreBateria})`}: precio y condiciones`
+  : `¿Tiene ${b.compania} batería virtual? Excedentes (${mesCorto})`;
 ---
 <Base
   title={`${titulo} | La factura de la luz`}
   description={
     b.bateria
-      ? `${b.nombreBateria} de ${b.compania}: excedentes a ${kwh(b.excedente)} €/kWh, cuota ${b.cuotaMes === 0 ? 'gratis' : `${eur2(b.cuotaMes)} €/mes`}, caducidad, límites y cuánto te queda frente a otras compañías.`
+      ? `${generico ? 'Batería virtual' : b.nombreBateria} de ${b.compania} en ${mes}: excedentes a ${kwh(b.excedente)} €/kWh, cuota ${b.cuotaMes === 0 ? 'gratis' : `${eur2(b.cuotaMes)} €/mes`}, caducidad, límites y cuánto te queda frente a otras compañías.`
       : `${b.compania} paga los excedentes a ${kwh(b.excedente)} €/kWh pero no tiene batería virtual. Qué significa y qué alternativas hay.`
   }
 >

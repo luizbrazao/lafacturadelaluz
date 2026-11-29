@@ -8,9 +8,50 @@ interface Props {
   description: string;
   noindex?: boolean;
 }
-const { title, description, noindex = false } = Astro.props;
-const canonical = new URL(Astro.url.pathname, Astro.site).href;
-const path = Astro.url.pathname;
+const { title: rawTitle, description, noindex = false } = Astro.props;
+// Con `build.format: 'file'` las páginas estáticas ven su ruta como «/pagina.html».
+// La URL pública no lleva «.html» ni barra final, y esa es la que va en canonical, og:url y datos estructurados.
+const path = Astro.url.pathname.replace(/\.html$/, '').replace(/(.)\/$/, '$1').replace(/^\/index$/, '/');
+const canonical = new URL(path, Astro.site).href;
+// Google corta los títulos hacia los 60 caracteres: si no cabe, se quita el nombre de la web.
+const SUFIJO = ' | La factura de la luz';
+const title = rawTitle.length > 60 && rawTitle.endsWith(SUFIJO) ? rawTitle.slice(0, -SUFIJO.length) : rawTitle;
+
+// Datos estructurados: quién publica, la web, la página y, en páginas hijas, la ruta de navegación.
+const home = new URL('/', Astro.site).href;
+const SECCIONES: Record<string, string> = {
+  consumo: 'Consumo de electrodomésticos',
+  companias: 'Compañías de luz',
+  'bateria-virtual': 'Batería virtual',
+};
+const partes = path.split('/').filter(Boolean);
+const migas = [{ name: 'Precio de la luz hoy', item: home }];
+if (partes.length === 2 && SECCIONES[partes[0]]) {
+  // «/companias» no tiene página propia: su índice es el ranking.
+  const padre = partes[0] === 'companias' ? '/compania-luz-mas-barata' : `/${partes[0]}`;
+  migas.push({ name: SECCIONES[partes[0]], item: new URL(padre, Astro.site).href });
+}
+if (path !== '/') migas.push({ name: title.split(/[:|(]/)[0].trim(), item: canonical });
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization',
+      '@id': `${home}#organizacion`,
+      name: 'La Factura de la Luz',
+      url: home,
+      logo: new URL('/favicon.svg', Astro.site).href,
+    },
+    { '@type': 'WebSite', '@id': `${home}#web`, name: 'La Factura de la Luz', url: home, inLanguage: 'es-ES', publisher: { '@id': `${home}#organizacion` } },
+    { '@type': 'WebPage', '@id': `${canonical}#pagina`, url: canonical, name: title, description, inLanguage: 'es-ES', isPartOf: { '@id': `${home}#web` } },
+    ...(migas.length > 1
+      ? [{
+          '@type': 'BreadcrumbList',
+          itemListElement: migas.map((m, i) => ({ '@type': 'ListItem', position: i + 1, name: m.name, item: m.item })),
+        }]
+      : []),
+  ],
+};
 const nav = [
   { href: '/', label: 'Precio hoy' },
   { href: '/precio-luz-manana', label: 'Precio mañana' },
@@ -40,6 +81,7 @@ const nav = [
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#F6F7F4" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} />
   </head>
   <body>
     <a class="skip" href="#main">Saltar al contenido</a>
