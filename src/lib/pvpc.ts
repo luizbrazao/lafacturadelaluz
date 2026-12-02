@@ -38,6 +38,39 @@ function summarize(date: string, eurMWh: number[], hoursOfDay?: number[]): DayPr
   return { date, hours, avg, min, max };
 }
 
+/**
+ * Guarda en la caché de Cloudflare un resultado ya calculado y lo reutiliza durante `ttl` segundos.
+ * La API de REE tarda entre uno y varios segundos; los precios de un día publicado ya no cambian, así que
+ * se pueden guardar mucho tiempo. Solo se guarda lo que `calcular` devuelve distinto de null (datos completos).
+ * Fuera de Cloudflare (desarrollo, pruebas) no hay `caches.default` y se calcula siempre.
+ */
+async function recordar<T>(clave: string, ttl: number, calcular: () => Promise<T | null>): Promise<T | null> {
+  const cache: Cache | undefined = (globalThis as any).caches?.default;
+  const req = new Request(`https://cache.lafacturadelaluz.es/${clave}`);
+  if (cache) {
+    try {
+      const hit = await cache.match(req);
+      if (hit) return (await hit.json()) as T;
+    } catch {
+      // Si la caché falla se sigue sin ella.
+    }
+  }
+  const valor = await calcular();
+  if (cache && valor !== null) {
+    try {
+      await cache.put(
+        req,
+        new Response(JSON.stringify(valor), {
+          headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${ttl}` },
+        }),
+      );
+    } catch {
+      // Sin caché la página funciona igual, solo más lenta.
+    }
+  }
+  return valor;
+}
+
 /** Devuelve los precios de un día o null si REE aún no los ha publicado. */
 export async function getDayPrices(date: string): Promise<DayPrices | null> {
   if (import.meta.env.DEV) {
@@ -51,19 +84,25 @@ export async function getDayPrices(date: string): Promise<DayPrices | null> {
 
   const url = `${API}?start_date=${date}T00:00&end_date=${date}T23:59&time_trunc=hour`;
   try {
-    const res = await fetch(url, {
-      headers: { accept: 'application/json' },
-      // Caché en el borde de Cloudflare para no llamar a REE en cada visita.
-      cf: { cacheTtl: 900, cacheEverything: true },
-    } as RequestInit);
-    if (!res.ok) return null;
-    const json: any = await res.json();
-    const serie = json?.included?.find((s: any) => s.id === '1001');
-    const raw: any[] | undefined = serie?.attributes?.values;
-    if (!raw || raw.length < 23) return null; // 23 o 25 horas en los días de cambio de hora
-    const values = raw.map((v) => Number(v.value));
-    const hoursOfDay = raw.map((v) => Number(String(v.datetime).slice(11, 13)));
-    return summarize(date, values, hoursOfDay);
+    // Un día completo no cambia: se guarda dos días. Si REE aún no lo ha publicado no se guarda nada
+    // y la respuesta de REE solo se reutiliza 15 minutos, como antes.
+    const dia = await recordar(`pvpc-dia-${date}`, 172_800, async () => {
+      const res = await fetch(url, {
+        headers: { accept: 'application/json' },
+        cf: { cacheTtl: 900, cacheEverything: true },
+      } as RequestInit);
+      if (!res.ok) return null;
+      const json: any = await res.json();
+      const serie = json?.included?.find((s: any) => s.id === '1001');
+      const raw: any[] | undefined = serie?.attributes?.values;
+      if (!raw || raw.length < 23) return null; // 23 o 25 horas en los días de cambio de hora
+      return {
+        values: raw.map((v) => Number(v.value)),
+        hoursOfDay: raw.map((v) => Number(String(v.datetime).slice(11, 13))),
+      };
+    });
+    if (!dia) return null;
+    return summarize(date, dia.values, dia.hoursOfDay);
   } catch {
     return null;
   }
@@ -128,20 +167,23 @@ export async function getPvpcPeriodAverages(): Promise<PeriodAverages | null> {
   }
   const url = `${API}?start_date=${desde}T00:00&end_date=${hasta}T23:59&time_trunc=hour`;
   try {
-    const res = await fetch(url, { cf: { cacheTtl: 21_600, cacheEverything: true } } as RequestInit);
-    if (!res.ok) return null;
-    const json: any = await res.json();
-    const raw: any[] | undefined = json?.included?.find((s: any) => s.id === '1001')?.attributes?.values;
-    if (!raw || raw.length < 24 * 20) return null;
-    const acc = { punta: [0, 0], llano: [0, 0], valle: [0, 0] };
-    for (const v of raw) {
-      const dt = String(v.datetime);
-      const p = periodo(dt.slice(0, 10), Number(dt.slice(11, 13)));
-      acc[p][0] += Number(v.value);
-      acc[p][1] += 1;
-    }
-    const avg = (k: keyof typeof acc) => acc[k][0] / acc[k][1] / 1000;
-    return { punta: avg('punta'), llano: avg('llano'), valle: avg('valle'), desde, hasta };
+    // Es la llamada más lenta (720 valores) y su resultado depende solo de las fechas: se guarda día y medio.
+    return await recordar<PeriodAverages>(`pvpc-medias-${desde}-${hasta}`, 129_600, async () => {
+      const res = await fetch(url, { cf: { cacheTtl: 21_600, cacheEverything: true } } as RequestInit);
+      if (!res.ok) return null;
+      const json: any = await res.json();
+      const raw: any[] | undefined = json?.included?.find((s: any) => s.id === '1001')?.attributes?.values;
+      if (!raw || raw.length < 24 * 20) return null;
+      const acc = { punta: [0, 0], llano: [0, 0], valle: [0, 0] };
+      for (const v of raw) {
+        const dt = String(v.datetime);
+        const p = periodo(dt.slice(0, 10), Number(dt.slice(11, 13)));
+        acc[p][0] += Number(v.value);
+        acc[p][1] += 1;
+      }
+      const avg = (k: keyof typeof acc) => acc[k][0] / acc[k][1] / 1000;
+      return { punta: avg('punta'), llano: avg('llano'), valle: avg('valle'), desde, hasta };
+    });
   } catch {
     return null;
   }

@@ -97,6 +97,41 @@ const otros = APARATOS.filter((x) => x.slug !== a.slug);
       </>
     )}
 
+    {a.variante && (
+      <>
+        <h2>{a.variante.titulo}</h2>
+        {a.variante.texto.map((t) => <p>{t}</p>)}
+        {c && day && (
+          <>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Potencia</th>
+                  <th scope="col">Consumo por hora</th>
+                  <th scope="col">Una hora ahora</th>
+                  <th scope="col">{a.variante.horasDia} horas al día</th>
+                </tr>
+              </thead>
+              <tbody>
+                {a.variante.potenciasW.map((w) => (
+                  <tr>
+                    <th scope="row">{w.toLocaleString('es-ES')} W</th>
+                    <td>{(w / 1000).toLocaleString('es-ES')} kWh</td>
+                    <td>{centimos((w / 1000) * c.precioAhora * IMPUESTOS)}</td>
+                    <td>{eur((w / 1000) * a.variante!.horasDia * day.avg * IMPUESTOS)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p class="muted">
+              A máxima potencia todo el tiempo, con el PVPC de hoy e impuestos incluidos. La columna de {a.variante.horasDia} horas
+              usa el precio medio del día.
+            </p>
+          </>
+        )}
+      </>
+    )}
+
     <h2>Cómo gastar menos</h2>
     <p>{a.consejo}</p>
     {!a.continuo && (
