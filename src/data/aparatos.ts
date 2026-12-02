@@ -14,6 +14,8 @@ export interface Aparato {
   explicacion: string;
   consejo: string;
   fuente?: { nombre: string; url: string };
+  // Variante del mismo aparato que la gente busca con otro nombre (radiador de aceite, por ejemplo).
+  variante?: { titulo: string; texto: string[]; potenciasW: number[]; horasDia: number };
 }
 
 export const APARATOS: Aparato[] = [
@@ -138,6 +140,15 @@ export const APARATOS: Aparato[] = [
     usosSemana: 14,
     explicacion: 'La potencia está en la placa del aparato. El termostato lo apaga y enciende, así que en la práctica gasta menos que su potencia máxima.',
     consejo: 'Calienta solo la habitación en la que estás y baja el termostato: cada grado menos se nota en la factura.',
+    variante: {
+      titulo: 'Cuánto consume un radiador de aceite',
+      texto: [
+        'Un radiador de aceite es un radiador eléctrico: una resistencia calienta el aceite y el aceite calienta la habitación. Gasta lo que marca su potencia, igual que un convector o un calefactor de la misma potencia. Uno de 1.500 W consume 1,5 kWh por cada hora a máxima potencia.',
+        'La diferencia está en el ritmo: tarda más en calentar y sigue dando calor un rato después de apagarse. Con el termostato, la resistencia se enciende y se apaga, así que en una habitación ya caliente el gasto real queda por debajo de las cifras de la tabla, que son el máximo.',
+      ],
+      potenciasW: [1000, 1500, 2000, 2500],
+      horasDia: 8,
+    },
   },
   {
     slug: 'aire-acondicionado',
