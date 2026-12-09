@@ -168,11 +168,14 @@ export const OFERTAS: Oferta[] = [
     id: 'iberdrola-online',
     compania: 'Iberdrola',
     nombre: 'Plan Online',
-    energia: { unico: 0.1519 },
-    potencia: { p1: 0.106822, p2: 0.106822 },
+    energia: { unico: 0.1549 },
+    potencia: { p1: 0.108192, p2: 0.108192 },
     condiciones: ['Precio estable 12 meses', 'Sin permanencia', 'Gestión 100 % online'],
     url: 'https://www.iberdrola.es/luz/tarifas/plan-online',
-    consultado: '2026-11-25',
+    // Tradedoubler, programa Cam Iberdrola (405543), enlace de texto «Plan Online» (ad 26180296).
+    // Pasa por la subred Widilo y llega a iberdrola.es/luz/ofertas-plan-online/digital.
+    afiliado: { url: 'https://clk.tradedoubler.com/click?p=405543&a=3510213&g=26180296', red: 'Tradedoubler' },
+    consultado: '2026-12-09',
   },
   {
     id: 'iberdrola-online-3p',
