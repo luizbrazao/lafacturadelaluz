@@ -27,7 +27,7 @@ export const MARCAS: Marca[] = [
     web: 'https://octopusenergy.es',
     trustpilot: { nota: 4.8, opiniones: 26820, unaEstrella: 2, url: 'https://es.trustpilot.com/review/octopusenergy.es', fecha: '2026-11-25' },
     notas: [
-      { texto: 'Publica la potencia como 3,60 €/kW al mes (calculado para 30 días). Equivale a 0,12 €/kW al día, de las más caras de las que comparamos.' },
+      { texto: 'Publica la potencia como 3,57 €/kW al mes en punta y 3,00 €/kW al mes en valle (calculado para 30 días). Equivale a 0,119 y 0,10 €/kW al día, de las más caras de las que comparamos.' },
       { texto: 'La empresa que factura en España es Octopus Energy España, S.L.U.' },
     ],
   },
